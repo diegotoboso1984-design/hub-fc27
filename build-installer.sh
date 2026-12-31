@@ -40,7 +40,12 @@ PATH="$PROJECT/tools/bin:$PATH" npm run dist
 # HubFC27-Setup.exe (así consta en latest.yml y el enlace no cambia entre
 # versiones). La copia que se entrega a Diego en el chat lleva un nombre
 # ultracorto distinto en cada entrega.
-cp dist/HubFC27-Setup.exe "$OUT_DIR/hub3.exe"
-ls -lh "$OUT_DIR/hub3.exe" dist/latest.yml dist/HubFC27-Setup.exe.blockmap
-sha256sum "$OUT_DIR/hub3.exe"
-file "$OUT_DIR/hub3.exe"
+cp dist/HubFC27-Setup.exe "$OUT_DIR/hub4.exe"
+# Artefactos de publicación de ESTA versión, con el nombre fijo, listos para
+# subir a su Release cuando Diego dé el visto bueno (circuito de prueba).
+REL_DIR="$PROJECT/release-v2.4"
+mkdir -p "$REL_DIR"
+cp dist/HubFC27-Setup.exe dist/HubFC27-Setup.exe.blockmap dist/latest.yml "$REL_DIR/"
+ls -lh "$OUT_DIR/hub4.exe" "$REL_DIR"
+sha256sum "$OUT_DIR/hub4.exe"
+file "$OUT_DIR/hub4.exe"

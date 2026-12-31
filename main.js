@@ -135,14 +135,28 @@ function walk(dir, cap) {
   return out;
 }
 
-/* ---------- Auto-actualización (GitHub Releases, desde la v2.1) ----------
-   Al arrancar (solo en la app empaquetada) se comprueba en segundo plano si
-   hay una versión nueva en las Releases del repo de update-config.js. Sin
-   conexión o sin repo todavía, el error se traga en silencio: la app sigue
-   como si nada. La descarga y el reinicio los decide Diego desde la interfaz. */
+/* ---------- Auto-actualización (GitHub Releases) ----------
+   Desde la v2.4 el repositorio es PÚBLICO y la actualización es completa
+   dentro de la app: al arrancar (solo en la app empaquetada) se comprueba
+   en segundo plano si hay una versión nueva en las Releases del repo de
+   update-config.js; si la hay, el renderer muestra el aviso con las
+   novedades de la Release, Diego acepta la descarga (con su progreso) y
+   al terminar pulsa «Instalar y reiniciar» (quitAndInstall). Sin conexión,
+   el error de la comprobación automática se traga en silencio: la app
+   sigue como si nada. autoDownload queda en false a propósito: la
+   descarga solo empieza cuando Diego la acepta en el aviso. */
 let updWired = false;
 function updSend(payload) {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('hub:update-event', payload);
+}
+/* Las novedades de la Release, tal como las trae el feed (releaseNotes:
+   texto o lista de {version, note}); el renderer las pinta como texto. */
+function updNotes(info) {
+  if (!info) return null;
+  const n = info.releaseNotes;
+  if (typeof n === 'string' && n.trim()) return n;
+  if (Array.isArray(n) && n.length) return n;
+  return null;
 }
 function setupUpdater() {
   if (!autoUpdater || updWired) return;
@@ -152,10 +166,10 @@ function setupUpdater() {
   applyPrereleaseSetting();
   try { autoUpdater.setFeedURL({ provider: 'github', owner: UPDATE_OWNER, repo: UPDATE_REPO }); } catch (_) { /* sin feed válido: las comprobaciones darán error y se ignoran */ }
   autoUpdater.on('checking-for-update', () => updSend({ type: 'checking' }));
-  autoUpdater.on('update-available', (info) => updSend({ type: 'available', version: info && info.version }));
+  autoUpdater.on('update-available', (info) => updSend({ type: 'available', version: info && info.version, notes: updNotes(info) }));
   autoUpdater.on('update-not-available', (info) => updSend({ type: 'not-available', version: info && info.version }));
   autoUpdater.on('download-progress', (p) => updSend({ type: 'progress', percent: p && p.percent, transferred: p && p.transferred, total: p && p.total }));
-  autoUpdater.on('update-downloaded', (info) => updSend({ type: 'downloaded', version: info && info.version }));
+  autoUpdater.on('update-downloaded', (info) => updSend({ type: 'downloaded', version: info && info.version, notes: updNotes(info) }));
   autoUpdater.on('error', (err) => updSend({ type: 'error', message: err && err.message ? String(err.message) : 'Error al buscar actualizaciones' }));
 }
 function updCheck() {
@@ -166,9 +180,8 @@ function updCheck() {
     .then(() => ({ ok: true }))
     .catch((err) => ({ ok: false, reason: err && err.message ? String(err.message) : 'error' }));
 }
-/* El repo es privado: la descarga de una versión nueva se hace desde la
-   página de Releases en el navegador de Diego (él sí está identificado en
-   GitHub). La app solo abre esa página; no descarga nada por su cuenta. */
+/* Vía de reserva: abrir la página de Releases en el navegador (por si la
+   descarga dentro de la app fallara). El flujo normal es el de arriba. */
 const RELEASES_URL = 'https://github.com/' + UPDATE_OWNER + '/' + UPDATE_REPO + '/releases';
 function openReleasesPage() {
   return shell.openExternal(RELEASES_URL).then(() => ({ ok: true })).catch(() => ({ ok: false }));

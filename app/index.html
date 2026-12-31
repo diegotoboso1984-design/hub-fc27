@@ -61,8 +61,12 @@ body.desk header{top:36px}
 #titleBar .tb-btns button:hover{background:rgba(168,85,247,.25)}
 #titleBar #btnWinClose:hover{background:#c42b1c; color:#fff}
 /* ---------- Panel de Novedades (v2.2) ---------- */
-#novOverlay,#lgOverlay{position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center; background:rgba(6,2,14,.72); backdrop-filter:blur(3px)}
-#novOverlay[hidden],#lgOverlay[hidden]{display:none}
+#novOverlay,#lgOverlay,#updOverlay{position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center; background:rgba(6,2,14,.72); backdrop-filter:blur(3px)}
+#novOverlay[hidden],#lgOverlay[hidden],#updOverlay[hidden]{display:none}
+#updOverlay{z-index:210}
+#updOverlay .novcard{max-width:520px}
+#updOverlay ul{margin:8px 0 4px 18px}
+#btnUpdInstall[hidden]{display:none}
 .lglist{margin:14px 0 18px; display:flex; flex-direction:column; gap:6px; max-height:46vh; overflow:auto}
 .lgrow{display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--panel); cursor:pointer; font-size:14px}
 .lgrow:hover{border-color:var(--mag)}
@@ -227,7 +231,7 @@ textarea{width:100%; min-height:120px; background:#150826; color:var(--txt); bor
   </div>
 </div>
 <header>
-  <div class="logo">Hub <b>FC27</b><span>db</span> <span id="appVer" style="font-size:12px;font-weight:400;color:var(--mut)">v2.3</span></div>
+  <div class="logo">Hub <b>FC27</b><span>db</span> <span id="appVer" style="font-size:12px;font-weight:400;color:var(--mut)">v2.4</span></div>
   <nav>
     <button data-nav="ligas">Ligas</button>
     <button data-nav="jugadores">Jugadores</button>
@@ -238,7 +242,7 @@ textarea{width:100%; min-height:120px; background:#150826; color:var(--txt); bor
     <button data-nav="guardar" class="primary" style="background:linear-gradient(135deg,var(--vio),var(--mag));border:none;font-weight:700">Guardar proyecto</button>
   </nav>
   <div id="updBox">
-    <span id="updVer">Versión actual: v2.3</span>
+    <span id="updVer">Versión actual: v2.4</span>
     <button id="btnUpdCheck" class="btn" type="button">Buscar actualizaciones</button>
     <div id="updMsg"></div>
   </div>
@@ -246,8 +250,19 @@ textarea{width:100%; min-height:120px; background:#150826; color:var(--txt); bor
 </header>
 <div id="updBanner" hidden>
   <span id="updBannerText"></span>
-  <button id="btnUpdReleases" class="btn primary" type="button">Descargar desde Releases</button>
+  <div class="loadprog" id="updProg" hidden><div class="lp-bar"><div class="lp-fill"></div></div><p class="lp-text small mut"></p></div>
+  <button id="btnUpdInstall" class="btn primary" type="button" hidden>Instalar y reiniciar</button>
+  <button id="btnUpdReleases" class="btn" type="button">Abrir la página de Releases</button>
   <button id="btnUpdLater" class="btn" type="button">Ahora no</button>
+</div>
+<div id="updOverlay" hidden>
+  <div class="novcard panel">
+    <h2 id="updTitle">Hay una actualización</h2>
+    <div id="updNotesWrap" hidden><p class="small mut">Novedades de esta versión:</p><ul id="updNotes"></ul></div>
+    <p class="small">¿Descargar ahora? La descarga se hace <b>dentro de la app</b>, con su progreso, y al terminar podrás pulsar «Instalar y reiniciar».</p>
+    <button class="btn primary" id="btnUpdDownload" type="button">Descargar ahora</button>
+    <button class="btn" id="btnUpdNo" type="button">Ahora no</button>
+  </div>
 </div>
 <div id="novOverlay" hidden>
   <div class="novcard panel">
@@ -608,7 +623,7 @@ textarea{width:100%; min-height:120px; background:#150826; color:var(--txt); bor
     <p class="small mut mt">«Escenario» presenta el Hub como un plató: fondo con profundidad, tarjetas con inclinación 3D y reflejo, y transiciones de cámara suaves entre pantallas.</p>
     <h3 class="mt">Actualizaciones</h3>
     <label class="small"><input type="checkbox" id="setTestVer"> Recibir versiones de prueba</label>
-    <p class="small mut">Cada versión se publica primero como versión de prueba; solo con el visto bueno pasa a oficial. Activa esta opción si quieres que la app te avise también de las de prueba. Recuerda: el repositorio es privado y la descarga se hace desde su página de Releases.</p>
+    <p class="small mut">Cada versión se publica primero como versión de prueba; solo con el visto bueno pasa a oficial. Activa esta opción si quieres que la app te avise también de las de prueba. Las actualizaciones se descargan y se instalan desde la propia app.</p>
     <p class="small mut" id="ajustesVer"></p>
   </div>
   <div class="panel mt">
@@ -2192,6 +2207,10 @@ if(DESK){
    novedades ya se vieron) viven en la app: en escritorio los guarda el
    proceso principal (ajustes.json); en el navegador, localStorage. */
 const NOVEDADES={
+  "2.4":[
+    "Actualización completa desde la app: cuando haya una versión nueva, te salta el aviso aquí mismo, la descargas dentro de la app viendo el progreso y la instalas con «Instalar y reiniciar», sin pasar por el navegador.",
+    "El repositorio del Hub en GitHub ya es público: las actualizaciones llegan solas desde sus Releases."
+  ],
   "2.3":[
     "Nueva cabecera con imagen y título Hub FC27db.",
     "Muchos más escudos cargados: variantes y sufijos reconocidos.",
@@ -2222,7 +2241,7 @@ const NOVEDADES={
 };
 const SETTINGS_KEY="hubfc27-ajustes-v1";
 let SETTINGS={ interfaz:"clasica", testVersions:false, lastSeenVersion:"", hiddenLeagues:[] };
-let APP_SHORT="2.3"; /* la versión real la pone initUpdateUI desde el proceso principal */
+let APP_SHORT="2.4"; /* la versión real la pone initUpdateUI desde el proceso principal */
 async function loadSettings(){
   try{
     if(DESK && DESK.getSettings){ const s=await DESK.getSettings(); if(s && typeof s==="object") SETTINGS={...SETTINGS, ...s}; }
@@ -2317,41 +2336,94 @@ function initAjustes(){
   if(ok) ok.addEventListener("click", async ()=>{ $("#novOverlay").hidden=true; SETTINGS.lastSeenVersion=APP_SHORT; await saveSettings(); });
 }
 
-/* ---------- Actualizaciones de la app (v2.1) ----------
-   El repositorio de GitHub es PRIVADO y la app no lleva ningún token:
-   electron-updater no puede descargar desde él. Por eso el flujo honesto
-   es: la app comprueba la versión (al arrancar, en silencio total si no
-   puede), y si hay una más nueva —o no ha podido verificarlo— ofrece
-   abrir la página de Releases en el navegador de Diego, donde él sí está
-   identificado, para descargar el instalador e instalarlo encima. */
-const HUB_VERSION_FALLBACK="2.3";
-const UPD={ manual:false, available:null };
-const UPD_RELEASES_TEXT="Las actualizaciones se descargan desde el repositorio privado: se abrirá la página de Releases, descargas el instalador de la última versión y lo instalas encima de esta.";
+/* ---------- Actualizaciones de la app (v2.4) ----------
+   El repositorio de GitHub es PÚBLICO: electron-updater lee el feed de sus
+   Releases (latest.yml) y descarga el instalador sin ningún token. Flujo:
+   la app comprueba en silencio al arrancar; si hay versión nueva SALTA un
+   aviso dentro de la app con las novedades que traiga la Release; Diego
+   pulsa «Descargar ahora», ve el progreso en la franja de aviso y, al
+   terminar, pulsa «Instalar y reiniciar». El botón «Buscar actualizaciones»
+   cuenta la verdad en cada estado: buscando, al día, disponible,
+   descargando (con %), lista para instalar o error con su motivo. El
+   ajuste «Recibir versiones de prueba» manda sobre las pre-releases y lo
+   aplica el proceso principal. */
+const HUB_VERSION_FALLBACK="2.4";
+const UPD={ manual:false, state:"idle", version:null, percent:0 };
 function updMsg(t){ const m=$("#updMsg"); if(m) m.textContent=t||""; }
-function updShowReleasesBanner(text){
+function updNotesList(notes){
+  /* Las notas llegan del feed (releaseNotes de la Release): texto plano o
+     lista de {version, note}. Se pintan como texto, sin HTML. */
+  const out=[];
+  const pushText=(txt)=>{
+    String(txt||"").split(/\r?\n/).forEach(line=>{
+      const t=line.replace(/^\s*(#+|[-*•])\s*/,"").trim();
+      if(t) out.push(t);
+    });
+  };
+  if(typeof notes==="string") pushText(notes);
+  else if(Array.isArray(notes)) notes.forEach(n=>{ if(typeof n==="string") pushText(n); else if(n && n.note) pushText(n.note); });
+  return out.slice(0,12);
+}
+function updShowPrompt(version, notes){
+  UPD.state="available"; UPD.version=version||null; UPD.percent=0;
+  $("#updTitle").textContent="Hay una actualización: v"+(version||"");
+  const list=updNotesList(notes);
+  const wrap=$("#updNotesWrap"), ul=$("#updNotes");
+  ul.innerHTML="";
+  list.forEach(t=>{ const li=document.createElement("li"); li.textContent=t; ul.appendChild(li); });
+  wrap.hidden=!list.length;
+  $("#updOverlay").hidden=false;
+  updMsg("Hay una versión nueva: v"+(version||"")+".");
+}
+function updShowProgress(percent){
+  UPD.state="downloading"; UPD.percent=Number(percent)||0;
   const banner=$("#updBanner"); if(!banner) return;
-  $("#updBannerText").textContent=text;
+  $("#updOverlay").hidden=true;
+  $("#updBannerText").textContent="Descargando la actualización v"+(UPD.version||"")+"…";
+  const prog=$("#updProg"); prog.hidden=false; prog.classList.remove("done");
+  setProg(prog, UPD.percent/100, "Descargando la actualización…", false);
+  $("#btnUpdInstall").hidden=true;
   banner.hidden=false;
+}
+function updShowDownloaded(version){
+  UPD.state="downloaded"; if(version) UPD.version=version;
+  const banner=$("#updBanner"); if(!banner) return;
+  $("#updOverlay").hidden=true;
+  $("#updBannerText").textContent="Actualización v"+(UPD.version||"")+" descargada y lista para instalar.";
+  const prog=$("#updProg"); prog.hidden=false; prog.classList.add("done");
+  setProg(prog, 1, "Descarga finalizada.", true);
+  $("#btnUpdInstall").hidden=false;
+  banner.hidden=false;
+  updMsg("Actualización descargada: pulsa «Instalar y reiniciar».");
 }
 function onUpdateEvent(ev){
   if(!ev) return;
-  if(ev.type==="available"){
-    UPD.available=ev.version;
-    updShowReleasesBanner("Hay una versión nueva del Hub: v"+ev.version+". "+UPD_RELEASES_TEXT);
+  if(ev.type==="checking"){
+    if(UPD.state!=="downloading" && UPD.state!=="downloaded") UPD.state="checking";
+  } else if(ev.type==="available"){
+    updShowPrompt(ev.version, ev.notes);
   } else if(ev.type==="not-available"){
-    if(UPD.manual) updMsg("Estás en la última versión.");
+    if(UPD.state!=="downloading" && UPD.state!=="downloaded"){
+      UPD.state="idle";
+      if(UPD.manual) updMsg("Estás en la última versión.");
+    }
     UPD.manual=false;
+  } else if(ev.type==="progress"){
+    updShowProgress(ev.percent);
+    updMsg("Descargando la actualización… "+Math.round(UPD.percent)+" %");
+  } else if(ev.type==="downloaded"){
+    updShowDownloaded(ev.version);
   } else if(ev.type==="error"){
-    /* La comprobación automática es silenciosa; solo la manual avisa, y
-       avisa ofreciendo la vía que sí funciona: la página de Releases. */
-    if(UPD.manual){
-      updMsg("No se ha podido comprobar desde la app (el repositorio es privado).");
-      updShowReleasesBanner(UPD_RELEASES_TEXT);
+    /* La comprobación automática es silenciosa; la manual —y un fallo a
+       mitad de descarga— sí se cuentan, con su motivo. */
+    if(UPD.manual || UPD.state==="downloading"){
+      const wasDownloading = UPD.state==="downloading";
+      UPD.state="error";
+      updMsg("No se ha podido completar la actualización: "+(ev.message||"error desconocido"));
+      if(wasDownloading) $("#updBannerText").textContent="La descarga se ha interrumpido. Puedes reintentarlo con «Buscar actualizaciones» o descargar el instalador desde la página de Releases.";
     }
     UPD.manual=false;
   }
-  /* Los eventos de progreso/descarga ya no se usan: sin token no hay
-     descarga dentro de la app desde un repo privado. */
 }
 async function initUpdateUI(){
   await loadSettings();
@@ -2373,6 +2445,8 @@ async function initUpdateUI(){
   const btn=$("#btnUpdCheck");
   if(btn) btn.addEventListener("click", async ()=>{
     if(!DESK || !DESK.update){ updMsg("Las actualizaciones llegan desde la app de Windows instalada, no desde el navegador."); return; }
+    if(UPD.state==="downloading"){ updMsg("Descargando la actualización… "+Math.round(UPD.percent)+" %"); return; }
+    if(UPD.state==="downloaded"){ updShowDownloaded(UPD.version); return; }
     UPD.manual=true;
     updMsg("Buscando actualizaciones…");
     let r=null;
@@ -2380,12 +2454,23 @@ async function initUpdateUI(){
     if(r && !r.ok){
       UPD.manual=false;
       if(r.reason==="dev"){ updMsg("La búsqueda de actualizaciones funciona en la app instalada."); }
-      else{
-        updMsg("No se ha podido comprobar desde la app (el repositorio es privado).");
-        updShowReleasesBanner(UPD_RELEASES_TEXT);
-      }
+      else if(UPD.state!=="available"){ UPD.state="error"; updMsg("No se ha podido comprobar: "+(r.reason||"error desconocido")); }
     }
   });
+  const bd=$("#btnUpdDownload");
+  if(bd) bd.addEventListener("click", async ()=>{
+    $("#updOverlay").hidden=true;
+    if(!DESK || !DESK.update) return;
+    updShowProgress(0);
+    updMsg("Descargando la actualización…");
+    let r=null;
+    try{ r=await DESK.update.download(); }catch(_){ r={ok:false}; }
+    if(r && !r.ok){ UPD.state="error"; updMsg("No se ha podido descargar: "+(r.reason||"error desconocido")); }
+  });
+  const bn=$("#btnUpdNo");
+  if(bn) bn.addEventListener("click", ()=>{ $("#updOverlay").hidden=true; });
+  const bi=$("#btnUpdInstall");
+  if(bi) bi.addEventListener("click", ()=>{ if(DESK && DESK.update && DESK.update.install) DESK.update.install(); });
   const br=$("#btnUpdReleases");
   if(br) br.addEventListener("click", ()=>{ if(DESK && DESK.update && DESK.update.openReleases) DESK.update.openReleases(); });
   const bl=$("#btnUpdLater");

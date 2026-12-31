@@ -36,8 +36,8 @@ contextBridge.exposeInMainWorld('hubDesk', {
     check: () => ipcRenderer.invoke('hub:update-check'),
     download: () => ipcRenderer.invoke('hub:update-download'),
     install: () => ipcRenderer.invoke('hub:update-install'),
-    /* El repo es privado: la descarga se hace desde la página de Releases
-       en el navegador de Diego. Esto solo abre esa página. */
+    /* Vía de reserva: abre la página de Releases en el navegador. El flujo
+       normal es check → download → install, todo dentro de la app. */
     openReleases: () => ipcRenderer.invoke('hub:update-open-releases'),
     onEvent: (cb) => {
       const handler = (_e, payload) => cb(payload);

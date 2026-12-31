@@ -2,8 +2,10 @@
 /* Banco de pruebas Hub FC 27 v2.0 — jsdom + IndexedDB simulado (respaldado compartido entre ventanas)
    W1–W11: la página en modo navegador (respaldo de la v1.4). W12: modo escritorio con un
    puente hubDesk simulado (caché en «disco» en memoria). W13: estrés de 2.000 texturas.
-   W14: v2.1 auto-actualización con repo privado (vía Releases). W15: ventana sin marcos.
-   W18: v2.3 filtro «Sexo» ausente sin columna gender. W19: v2.3 cabecera con imagen y título Hub FC27DB. */
+   W14: auto-actualización (constantes, feed y botón manual). W15: ventana sin marcos.
+   W18: v2.3 filtro «Sexo» ausente sin columna gender. W19: v2.3 cabecera con imagen y título Hub FC27DB.
+   W27: v2.4 actualización completa dentro de la app con el repo público (aviso, novedades,
+   descarga con progreso e «Instalar y reiniciar», con el actualizador simulado). */
 const fs = require("fs"), path = require("path"), { execSync } = require("child_process");
 const { JSDOM } = require("jsdom");
 const HTML = fs.readFileSync(path.join(__dirname, "..", "app", "index.html"), "utf8");
@@ -679,7 +681,7 @@ const $$ = (win, s) => Array.from(win.document.querySelectorAll(s));
   const updCfg = require(path.join(__dirname, "..", "update-config.js"));
   check("W14 update: las constantes apuntan a diegotoboso1984-design/hub-fc27", updCfg.UPDATE_OWNER === "diegotoboso1984-design" && updCfg.UPDATE_REPO === "hub-fc27", JSON.stringify(updCfg));
   const pkg14 = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8"));
-  check("W14 update: package.json está en la versión 2.3.0", pkg14.version === "2.3.0", pkg14.version);
+  check("W14 update: package.json está en la versión 2.4.0", pkg14.version === "2.4.0", pkg14.version);
   check("W14 update: electron-builder publica en GitHub (owner/repo)", Array.isArray(pkg14.build.publish) && pkg14.build.publish[0] && pkg14.build.publish[0].provider === "github" && pkg14.build.publish[0].owner === updCfg.UPDATE_OWNER && pkg14.build.publish[0].repo === updCfg.UPDATE_REPO, JSON.stringify(pkg14.build.publish));
   check("W14 update: electron-updater es dependencia de la app", !!(pkg14.dependencies && pkg14.dependencies["electron-updater"]), JSON.stringify(pkg14.dependencies));
   check("W14 update: update-config.js viaja dentro del paquete", pkg14.build.files.includes("update-config.js"), JSON.stringify(pkg14.build.files));
@@ -691,7 +693,7 @@ const $$ = (win, s) => Array.from(win.document.querySelectorAll(s));
   const dom14 = makeWindow(makeIDB(new Map()));
   const w14 = dom14.window;
   await until(() => $(w14, "#updVer"));
-  check("W14 update UI: la cabecera muestra «Versión actual: v2.3»", $(w14, "#updVer").textContent.includes("Versión actual: v2.3"), $(w14, "#updVer").textContent);
+  check("W14 update UI: la cabecera muestra «Versión actual: v2.4»", $(w14, "#updVer").textContent.includes("Versión actual: v2.4"), $(w14, "#updVer").textContent);
   check("W14 update UI: existe el botón «Buscar actualizaciones»", !!$(w14, "#btnUpdCheck"));
   $(w14, "#btnUpdCheck").click();
   check("W14 update UI: sin app instalada, el botón lo explica sin error", await until(() => $(w14, "#updMsg").textContent.includes("app de Windows")), $(w14, "#updMsg").textContent);
@@ -718,23 +720,38 @@ const $$ = (win, s) => Array.from(win.document.querySelectorAll(s));
   const w14b = dom14b.window;
   check("W14 update escritorio: la versión sale del proceso principal (v2.2)", await until(() => $(w14b, "#updVer").textContent.includes("Versión actual: v2.2")), $(w14b, "#updVer").textContent);
   check("W14 update escritorio: el renderer se suscribió a los eventos", await until(() => typeof store14.updCb === "function"));
-  store14.updCb({ type: "available", version: "2.2.0" });
-  check("W14 update escritorio: el aviso anuncia la versión nueva", await until(() => $(w14b, "#updBanner").hidden === false && $(w14b, "#updBannerText").textContent.includes("v2.2.0")), $(w14b, "#updBannerText").textContent);
-  check("W14 update escritorio: el aviso explica el repo privado y la página de Releases", $(w14b, "#updBannerText").textContent.includes("Las actualizaciones se descargan desde el repositorio privado: se abrirá la página de Releases"), $(w14b, "#updBannerText").textContent);
-  check("W14 update escritorio: no se promete descarga dentro de la app (sin botón de descarga interna)", !$(w14b, "#btnUpdDownload") && !!$(w14b, "#btnUpdReleases"));
-  $(w14b, "#btnUpdReleases").click();
-  check("W14 update escritorio: «Descargar desde Releases» abre la página en el navegador", await until(() => store14.updCalls.includes("openReleases")), store14.updCalls.join(","));
-  check("W14 update escritorio: nunca se pidió descargar ni instalar desde la app", !store14.updCalls.includes("download") && !store14.updCalls.includes("install"), store14.updCalls.join(","));
-  $(w14b, "#btnUpdLater").click();
-  check("W14 update escritorio: «Ahora no» oculta el aviso", $(w14b, "#updBanner").hidden === true);
+  /* v2.4 (W27): con el repo público, el aviso salta DENTRO de la app con las
+     novedades del feed, la descarga va con progreso y al terminar se ofrece
+     «Instalar y reiniciar». El actualizador está simulado (store14.updCb). */
+  store14.updCb({ type: "available", version: "2.4.0", notes: "Primera línea de novedades\n- Segunda novedad de la Release" });
+  check("W27 update: al detectar versión nueva salta el aviso dentro de la app", await until(() => $(w14b, "#updOverlay").hidden === false && $(w14b, "#updTitle").textContent.includes("v2.4.0")), $(w14b, "#updTitle").textContent);
+  check("W27 update: el aviso trae las novedades que trae el feed", $(w14b, "#updNotes").textContent.includes("Primera línea de novedades") && $(w14b, "#updNotes").textContent.includes("Segunda novedad de la Release"), $(w14b, "#updNotes").textContent);
+  check("W27 update: el aviso ofrece «Descargar ahora»", !!$(w14b, "#btnUpdDownload"));
+  $(w14b, "#btnUpdNo").click();
+  check("W27 update: «Ahora no» cierra el aviso sin descargar nada", $(w14b, "#updOverlay").hidden === true && !store14.updCalls.includes("download"), store14.updCalls.join(","));
   $(w14b, "#btnUpdCheck").click();
   check("W14 update escritorio: el botón manual pide una comprobación", await until(() => store14.updCalls.includes("check")), store14.updCalls.join(","));
   store14.updCb({ type: "not-available" });
   check("W14 update escritorio: sin novedad, «Estás en la última versión»", await until(() => $(w14b, "#updMsg").textContent.includes("Estás en la última versión")), $(w14b, "#updMsg").textContent);
   $(w14b, "#btnUpdCheck").click();
   await until(() => store14.updCalls.filter(c => c === "check").length >= 2);
-  store14.updCb({ type: "error", message: "403 Forbidden" });
-  check("W14 update escritorio: si no se puede comprobar (repo privado), el mensaje lo dice y ofrece Releases", await until(() => $(w14b, "#updMsg").textContent.includes("repositorio es privado") && $(w14b, "#updBanner").hidden === false && $(w14b, "#updBannerText").textContent.includes("página de Releases")), $(w14b, "#updMsg").textContent + " || " + $(w14b, "#updBannerText").textContent);
+  store14.updCb({ type: "error", message: "net::ERR_INTERNET_DISCONNECTED" });
+  check("W27 update: si la comprobación manual falla, el mensaje cuenta el motivo", await until(() => $(w14b, "#updMsg").textContent.includes("No se ha podido") && $(w14b, "#updMsg").textContent.includes("ERR_INTERNET_DISCONNECTED")), $(w14b, "#updMsg").textContent);
+  $(w14b, "#updMsg").textContent = "";
+  store14.updCb({ type: "error", message: "boom" });
+  check("W27 update: el error de la comprobación automática es silencioso", $(w14b, "#updMsg").textContent === "", $(w14b, "#updMsg").textContent);
+  store14.updCb({ type: "available", version: "2.4.0", notes: null });
+  check("W27 update: sin notas en el feed, el aviso sale igualmente", await until(() => $(w14b, "#updOverlay").hidden === false && $(w14b, "#updNotesWrap").hidden === true), "");
+  $(w14b, "#btnUpdDownload").click();
+  check("W27 update: «Descargar ahora» pide la descarga al proceso principal", await until(() => store14.updCalls.includes("download")), store14.updCalls.join(","));
+  store14.updCb({ type: "progress", percent: 47 });
+  check("W27 update: el progreso se ve en la franja (barra al 47 % y número)", await until(() => $(w14b, "#updBanner").hidden === false && $(w14b, "#updProg .lp-fill").style.width === "47%" && $(w14b, "#updProg .lp-pct").textContent.includes("47")), $(w14b, "#updBanner").textContent.replace(/\s+/g, " ").slice(0, 140));
+  store14.updCb({ type: "downloaded", version: "2.4.0" });
+  check("W27 update: al terminar, la franja ofrece «Instalar y reiniciar»", await until(() => $(w14b, "#btnUpdInstall").hidden === false && $(w14b, "#updBannerText").textContent.includes("lista para instalar")), $(w14b, "#updBannerText").textContent);
+  $(w14b, "#btnUpdInstall").click();
+  check("W27 update: «Instalar y reiniciar» llama a la instalación", await until(() => store14.updCalls.includes("install")), store14.updCalls.join(","));
+  check("W27 update: el proceso principal instala con quitAndInstall", mainSrc14.includes("quitAndInstall"));
+  check("W27 update: el proceso principal reenvía las novedades del feed (releaseNotes)", mainSrc14.includes("releaseNotes") && mainSrc14.includes("updNotes"));
   check("W14 update: el proceso principal abre la página de Releases del repo", mainSrc14.includes("hub:update-open-releases") && mainSrc14.includes("openExternal") && mainSrc14.includes("/releases"));
 
   /* ================= VENTANA 15: ventana sin marcos y barra propia (v2.1) ================= */
@@ -800,10 +817,10 @@ const $$ = (win, s) => Array.from(win.document.querySelectorAll(s));
   const dom17 = makeWindow(makeIDB(new Map()));
   const w17 = dom17.window;
   await until(() => $(w17, "#estado"));
-  check("W17 novedades: el pop-up sale al abrir con una versión nueva", await until(() => $(w17, "#novOverlay").hidden === false && $(w17, "#novTitle").textContent.includes("2.3")), $(w17, "#novTitle").textContent);
-  check("W17 novedades: la lista trae las novedades de la versión", $(w17, "#novList").textContent.includes("Filtro de jugadores por sexo") && $(w17, "#novList").textContent.includes("Nueva cabecera con imagen y título Hub FC27db"), $(w17, "#novList").textContent.slice(0, 120));
+  check("W17 novedades: el pop-up sale al abrir con una versión nueva", await until(() => $(w17, "#novOverlay").hidden === false && $(w17, "#novTitle").textContent.includes("2.4")), $(w17, "#novTitle").textContent);
+  check("W17 novedades: la lista trae las novedades de la versión", $(w17, "#novList").textContent.includes("Actualización completa desde la app") && $(w17, "#novList").textContent.includes("repositorio del Hub en GitHub ya es público"), $(w17, "#novList").textContent.slice(0, 120));
   $(w17, "#btnNovOk").click();
-  check("W17 novedades: «Entendido» lo cierra y guarda la versión vista", await until(() => $(w17, "#novOverlay").hidden === true && (JSON.parse(w17.localStorage.getItem("hubfc27-ajustes-v1") || "{}").lastSeenVersion === "2.3")), w17.localStorage.getItem("hubfc27-ajustes-v1") || "");
+  check("W17 novedades: «Entendido» lo cierra y guarda la versión vista", await until(() => $(w17, "#novOverlay").hidden === true && (JSON.parse(w17.localStorage.getItem("hubfc27-ajustes-v1") || "{}").lastSeenVersion === "2.4")), w17.localStorage.getItem("hubfc27-ajustes-v1") || "");
   const savedAjustes17 = w17.localStorage.getItem("hubfc27-ajustes-v1");
   const dom17b = makeWindow(makeIDB(new Map()));
   const w17b = dom17b.window;
