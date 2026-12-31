@@ -1,0 +1,7 @@
+playerid	commonnameid	firstnameid	lastnameid	overallrating	potential	preferredposition1	age	acceleration	sprintspeed	finishing	shotpower	longshots	volleys	penalties	shortpassing	longpassing	crossing	vision	freekickaccuracy	curve	dribbling	ballcontrol	agility	balance	reactions	defensiveawareness	marking	standingtackle	slidingtackle	interceptions	headingaccuracy	strength	stamina	jumping	aggression	positioning	composure	gkdiving	gkhandling	gkkicking	gkpositioning	gkreflexes
+231747	100			91	94	25	27	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80	80
+200000	101			85	85	14	40	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78	78
+200001	102			80	84	0	25	50	50	50	50	50	50	50	50	50	50	50	50	50	50	50	50	50	50	50	50	50	50	50	50	50	50	50	50	50	50	82	79	70	81	84
+200004	105	107	108	76	82	14	22	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72	72
+200002	103			77	80	25	24	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74	74
+200003	103			75	78	5	26	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73	73

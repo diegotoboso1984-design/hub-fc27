@@ -1,0 +1,3 @@
+stadiumid	name
+1	Estadio Prueba
+2	Campo Sintético

@@ -1,0 +1,4 @@
+leagueid	teamid
+54	243
+54	244
+54	245

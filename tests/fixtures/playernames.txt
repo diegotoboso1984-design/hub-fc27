@@ -1,0 +1,9 @@
+nameid	name
+100	Kylian Mbappé
+101	Luka Modrić
+102	Portero Prueba
+103	Delantero Prueba
+104	Defensa Prueba
+105	Medio Prueba
+107	Medio
+108	Prueba

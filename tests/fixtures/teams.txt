@@ -1,0 +1,4 @@
+teamid	teamname	teamshortname	teamabbreviation	transferbudget
+243	Real Prueba	Prueba	PRU	100000000
+244	Atlético Sintético	Sintético	SIN	50000000
+245	Deportivo Test	Test	TES	20000000

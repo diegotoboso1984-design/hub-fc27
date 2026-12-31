@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+if [ "$(basename "$1")" = "makensis.exe" ]; then
+  shift
+  export NSISDIR="/home/hatch/.cache/hub-nsis-linux/root/usr/share/nsis"
+  exec "/home/hatch/.cache/hub-nsis-linux/root/usr/bin/makensis" "$@"
+fi
+# electron-builder ejecuta el instalador intermedio con Wine para obtener el
+# desinstalador. Sin Wine se extrae el bloque interno NSIS con la utilidad
+# incluida en electron-builder, equivalente a su ruta para macOS.
+exec node "/home/hatch/workspace/projects/mods-fc27/hub-app/scripts/extract-uninstaller.js" "$1"
